@@ -1,6 +1,7 @@
 # electronics-project-work
-arduino noise detector
+arduino noise detector (right now this is just a prototype, testing proved ky037 sound detector to be inaccurate and unreliable, an alternative is to be found.)
 this project is a compact, arduino basewd noise detector which can later be implemented into a wide range of educational or everyday projects.
+real life application examples: Urban noise mapping, wildlife monitoring device, home monitoring devicce, places where a noise is a nuisance.
 components: Arduino UNO, breadboard, 3LED's (red, yellow, green), 1k ohm resistors, ky-037 sound detector, 9v battery, wires.
 ky037 -> Arduino Uno connections: A0 -> A0, + -> 5v, G -> GND.
 LED -> Arduino UNO connections: cathode -> GND, anode -> 1k ohm resistor -> preferred digital pin (4, 3, 2 in my case).
