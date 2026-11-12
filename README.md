@@ -5,6 +5,7 @@ components: Arduino UNO, breadboard, 3LED's (red, yellow, green), 1k ohm resisto
 ky037 -> Arduino Uno connections: A0 -> A0, + -> 5v, G -> GND.
 LED -> Arduino UNO connections: cathode -> GND, anode -> 1k ohm resistor -> preferred digital pin (4, 3, 2 in my case).
 code:
+
 const int soundPin = A0;      // KY-037 AO connected to A0
 const int greenLed = 4;       // Quiet Zone LED
 const int yellowLed = 3;      // Moderate Zone LED
