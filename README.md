@@ -41,6 +41,7 @@ Part 1: Hardware prototype (KY-037)
 
 Components: Arduino Uno, breadboard, 3 LEDs (red, yellow, green), 3 × 1 kΩ resistors, KY-037 sound module, 9 V battery, jumper wires.
 
+Building guide: 
 1) KY-037 pin ->	Arduino Uno
 2) AO (analog out) ->	A0
 3) "+"	 -> 5 V
@@ -49,8 +50,7 @@ Components: Arduino Uno, breadboard, 3 LEDs (red, yellow, green), 3 × 1 kΩ res
 6) Green (quiet) ->	D4 through 1 kΩ
 7) Yellow (moderate)	-> D3 through 1 kΩ
 8) Red (loud) ->	D2 through 1 kΩ
-
-Each LED cathode goes to GND.
+9) Each LED cathode goes to GND.
 
 Wiring diagram
 
