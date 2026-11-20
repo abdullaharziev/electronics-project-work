@@ -57,7 +57,7 @@ Building guide:
 
 Wiring diagram (a ky-037 must be used instead of a potentiometer)
 ![Wiring](docs/wiring-prototype.png)
-Result: firmware/soundlvl.ino measures the peak-to-peak ADC value over 50 ms and picks a zone. Testing showed that the KY-037 is not suitable:
+ + Result: firmware/soundlvl.ino measures the peak-to-peak ADC value over 50 ms and picks a zone. Testing showed that the KY-037 is not suitable:
 
 it outputs raw ADC counts, not dB, and its gain depends on a trim pot
 it is built to trigger on loud noises, not to measure levels
