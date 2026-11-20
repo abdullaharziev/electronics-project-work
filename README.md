@@ -28,13 +28,14 @@ Light the LED zone and print only the resulting dBA value.
 Raw audio never leaves the sample buffer, and the buffer exists for only a few milliseconds. In the simulated version it is the only place where samples live.
 
 Repository contents:
-    firmware:
+1)firmware:
+
   soundlvl.ino                 first prototype (KY-037, peak-to-peak, LEDs)
-    simulation:
+2)simulation:
   noise_mapper_single.ino      self-contained Wokwi sketch (virtual INMP441)
   noise_core.h                 reusable dBA engine + virtual microphone models
   test_host.cpp                PC test: A-weighting and level-sweep accuracy
-    docs:
+3)docs:
   wiring-prototype.png         Wokwi wiring diagram
 README.md
 Part 1: Hardware prototype (KY-037)
