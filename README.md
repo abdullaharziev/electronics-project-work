@@ -52,7 +52,8 @@ Building guide:
 8) Red (loud) ->	D2 through 1 kΩ
 9) Each LED cathode goes to GND.
 
-Wiring diagram
+Wiring diagram (a ky-037 must be used instead of a potentiometer)
+<img width="568" height="475" alt="image" src="https://github.com/user-attachments/assets/4aa79360-c0c9-4226-a559-f7c4424c5d78" />
 
 Result: firmware/soundlvl.ino measures the peak-to-peak ADC value over 50 ms and picks a zone. Testing showed that the KY-037 is not suitable:
 
