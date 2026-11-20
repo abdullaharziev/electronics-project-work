@@ -6,7 +6,7 @@
 #include <stdint.h>
 
 // ---- settings you may change -------------------------------------------------
-#define USE_KY037 1                 // 0 = virtual INMP441, 1 = weak KY-037-like mic
+#define USE_KY037 0                 // 0 = virtual INMP441, 1 = weak KY-037-like mic
 const int GREEN = 4, YELLOW = 3, RED = 2;
 const float QUIET_DBA = 45, LOUD_DBA = 70, HYST = 2;
 const int WINDOW = 2000;            // samples per reading (2000 @16 kHz = 0.125 s)
