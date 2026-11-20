@@ -39,7 +39,6 @@ Repository contents:
 4) project:
    + diagram.json                 Wokwi wiring diagram
    + sketch.ino                   copy of noise_mapper_single.ino
-   + wokwi-project.txt            links to wokwi.com
 README.md
 Part 1: Hardware prototype (KY-037)
 
