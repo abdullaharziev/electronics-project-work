@@ -71,7 +71,10 @@ Each LED cathode goes to GND.
 
 *Wokwi diagram of the prototype. A potentiometer stands in for the KY-037 (a real KY-037 connects AO to A0).*
 
-<!-- TODO: add photos of the physical build, e.g. docs/photo-prototype.jpg -->
+![Wiring diagram](hardware/prototype-photo1.png)
+![Wiring diagram](hardware/prototype-photo2.png)
+
+*Photos of the working prototype.*
 
 **How to use:** open `firmware/soundlvl.ino` in the Arduino IDE, select Arduino Uno, upload, and open the Serial Monitor at 9600 baud. Adjust `QUIET_THRESHOLD` and `LOUD_THRESHOLD` in the sketch to match your readings.
 
