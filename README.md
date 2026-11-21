@@ -191,4 +191,3 @@ The original proposal is in `proposal/` <!-- TODO: add proposal file and fix thi
 - [ ] Calibrate against a 94 dB reference source
 - [ ] Power budget and duty cycling for battery/solar operation
 - [ ] Multi-node map (several sensors, heatmap of dBA)
-- [ ] Add photos of the build and a schematic for the target design
