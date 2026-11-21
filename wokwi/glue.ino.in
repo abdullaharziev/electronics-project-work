@@ -1,0 +1,98 @@
+// ============================================================================
+// MAX9814 noise mapper - Wokwi sketch for an Arduino Uno (VIRTUAL microphone)
+// GENERATED FILE: do not edit by hand. Edit simulation/max9814_core.h or
+// wokwi/glue.ino.in, then run:  python3 tools/build_sketch.py
+//
+// No sensor is connected. The MAX9814, electret capsule and Uno ADC are
+// modelled in software (see README). Circuit: LEDs on pins 4 (green),
+// 3 (yellow), 2 (red), each through a resistor to the LED, cathode to GND.
+// ============================================================================
+
+@CORE@
+
+// ------------------------------------------------------------------ glue ----
+@LUT@
+// Calibration table: measured level (dB re 1 count^2) -> true dBA, built by
+// test_host for 50 dB gain, A/R 1:2000.
+
+const int GREEN = 4, YELLOW = 3, RED = 2;
+const float QUIET_DBA = 55, LOUD_DBA = 70, HYST = 2;
+const uint8_t RECOVER_WINDOWS = 32;        // ~4 s: AGC release after a loud event (1:2000)
+#define WIN_BLOCKS 32                      // 32 x 64 = 2048 samples = 128 ms per reading
+#define NSCENES 5
+
+// Scripted sound scenes: tone Hz, tone dB SPL, white-noise dB SPL, then readings per scene
+const Scene SCENES[NSCENES] = {
+  {500, 40, 42},      // quiet office
+  {1000, 62, 50},     // conversation
+  {200, 78, 66},      // busy street
+  {1500, 95, -100},   // siren (inside the AGC plateau)
+  {500, 40, 42}};     // quiet again: AGC is still recovering
+const uint8_t WINS[NSCENES] = {10, 10, 10, 12, 44};
+const char *NAMES[NSCENES] = {"quiet office", "conversation", "busy street", "siren", "quiet again"};
+
+MicCfg cfg;
+MicState mic;
+Dsp dsp;
+int16_t blockBuf[BLOCK];                   // the ONLY place raw ADC samples exist
+int zone = 0;
+uint8_t recoverLeft = 0;
+
+void setZone(int z) {
+  zone = z;
+  digitalWrite(GREEN, z == 0); digitalWrite(YELLOW, z == 1); digitalWrite(RED, z == 2);
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(GREEN, OUTPUT); pinMode(YELLOW, OUTPUT); pinMode(RED, OUTPUT);
+  cfgInit(&cfg, 50.0f, 2000.0f);           // GAIN pin to GND = 50 dB, A/R pin to VDD = 1:2000
+  micInit(&mic, &cfg, 12345UL);
+  dspInit(&dsp, &cfg);
+  micSetScene(&mic, &cfg, &SCENES[0]);
+  for (int b = 0; b < 16; b++) {           // warm up filters, then discard
+    micFillBlock(&mic, &cfg, blockBuf, BLOCK);
+    dspProcessBlock(&dsp, blockBuf, BLOCK);
+    secureWipe(blockBuf, BLOCK);
+  }
+  dspTakeLevelDb(&dsp);
+  Serial.println(F("Virtual MAX9814: 50 dB gain, A/R 1:2000, 10-bit ADC"));
+  Serial.println(F("t_s,scene,true_dBA,est_dBA,status,zone"));
+}
+
+void loop() {
+  static float t = 0;
+  for (uint8_t s = 0; s < NSCENES; s++) {
+    micSetScene(&mic, &cfg, &SCENES[s]);
+    float tru = sceneTrueDba(&SCENES[s]);
+    for (uint8_t w = 0; w < WINS[s]; w++) {
+      for (int b = 0; b < WIN_BLOCKS; b++) {
+        micFillBlock(&mic, &cfg, blockBuf, BLOCK);   // "ADC" fills the buffer
+        dspProcessBlock(&dsp, blockBuf, BLOCK);      // A-weight + accumulate power
+        secureWipe(blockBuf, BLOCK);                 // wipe immediately
+      }
+      float est = lutInterp(LUT_IN, LUT_OUT, NLUT, dspTakeLevelDb(&dsp));
+      uint8_t st = levelStatus(est);                 // 0 ok, 1 low, 2 too loud for AGC range
+      if (st == 2) recoverLeft = RECOVER_WINDOWS;    // gain is reduced and recovers slowly
+      else if (recoverLeft > 0) recoverLeft--;
+      bool trusted = (st == 0 && recoverLeft == 0);
+      int z = zone;
+      if (st == 2) z = 2;                            // can't measure it, but it is LOUD
+      else if (trusted || st == 1) {
+        if (est > LOUD_DBA + (zone >= 2 ? -HYST : HYST)) z = 2;
+        else if (est > QUIET_DBA + (zone >= 1 ? -HYST : HYST)) z = 1;
+        else z = 0;
+      }
+      setZone(z);
+      t += 0.128f;
+      Serial.print(t, 1); Serial.print(','); Serial.print(NAMES[s]); Serial.print(',');
+      Serial.print(tru, 1); Serial.print(',');
+      if (st == 2) Serial.print(F(">74")); else if (st == 1) Serial.print(F("<35")); else Serial.print(est, 1);
+      Serial.print(',');
+      Serial.print(st == 2 ? "HIGH" : recoverLeft > 0 ? "RECOVER" : st == 1 ? "LOW" : "OK");
+      Serial.print(',');
+      Serial.println(z == 0 ? "QUIET" : z == 1 ? "MODERATE" : "LOUD");
+    }
+  }
+  t = 0;
+}
