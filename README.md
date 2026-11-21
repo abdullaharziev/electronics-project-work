@@ -71,8 +71,8 @@ Each LED cathode goes to GND.
 
 *Wokwi diagram of the prototype. A potentiometer stands in for the KY-037 (a real KY-037 connects AO to A0).*
 
-![Wiring diagram](hardware/prototype-photo1.png)
-![Wiring diagram](hardware/prototype-photo2.png)
+![prototypeP1](hardware/prototype-photo1.jpg)
+![prototypeP2](hardware/prototype-photo2.jpg)
 
 *Photos of the working prototype.*
 
