@@ -1,193 +1,177 @@
-# Self-Powered Noise Mapper
+# Self-Powered Noise Mapper (MAX9814)
 
-A compact, privacy-friendly noise level monitor built around an Arduino. It measures how loud a place is, shows the result on three LEDs (quiet / moderate / loud), and is designed to feed a larger noise map.
+A privacy-friendly noise level node built around the **MAX9814** microphone amplifier. It estimates sound level in **dBA**, shows it on three LEDs (quiet / moderate / loud), and keeps no raw audio.
 
-**Status: hardware prototype (KY-037) + software simulation (virtual INMP441).** The first hardware prototype used a KY-037 sound module, which proved inaccurate and unreliable. The calibrated dBA pipeline was therefore developed and validated in simulation before buying new hardware. **No real calibrated microphone has been tested yet.**
+**Status: simulation only.** No MAX9814 has been built or measured. The microphone, amplifier, AGC and ADC are modelled in software from the datasheet, and the same signal-processing code runs on a PC (for validation) and inside a Wokwi Arduino Uno sketch (for the demo). Values that are assumptions, not datasheet numbers, are labelled as such.
 
-## Why this project
+## Key finding
 
-Typical noise sensors either record audio (a privacy problem) or give only an uncalibrated "loudness" number. This project aims to:
+The MAX9814's automatic gain control (AGC) is both the reason it is attractive and the reason it is hard to use for measurement:
 
-- report real **dBA** values (A-weighted sound level, close to how humans hear)
-- **never store or transmit raw audio**, only one level number per window
-- run on very little power, so it can eventually be battery or solar powered
+- Its gain can only be reduced by **20 dB** (the variable-gain stage runs 20 dB → 0 dB). Beyond that range the output simply rises again until it clips.
+- Below the AGC threshold the chip is **linear**, so a calibrated dBA estimate is accurate (within about 0.4 dB in simulation between 36 and 76 dBA).
+- Inside the AGC range the output barely changes with input, so tiny errors are **amplified about 10×**. A 1.5 kHz siren at 95 dB SPL read **+8 dB** too high, and a ±1 dB difference in AGC threshold between units gave about ±9 dB error.
+- After a loud event the gain recovers slowly, so readings are **too low for about 3 s**.
 
-Example uses: urban noise mapping, wildlife monitoring, home monitoring, finding places where noise is a nuisance.
+So the design reports a number only in the linear range (35–74 dBA), flags anything louder as "too loud to measure" (still shown as LOUD), and ignores readings for about 4 s after such an event.
+
+![Transfer curves](docs/fig1_transfer.png)
 
 ## How it works
 
-The measurement pipeline (`simulation/noise_core.h`, `simulation/noise_mapper_single.ino`):
+Per reading (`wokwi/sketch.ino`, built from `simulation/max9814_core.h`):
 
-1. Take microphone samples at 16 kHz.
-2. Apply an **A-weighting filter** (3 cascaded biquads) to each sample.
-3. Add each squared, filtered sample to a running power sum.
-4. After one window (**2000 samples = 0.125 s**, i.e. the "Fast" time weighting), convert the mean power to dBA:
-   `dBA = 94 + 10·log10(ms / ms94)`
-   where `ms94` is the signal power the microphone produces for a 1 kHz tone at 94 dB SPL (its calibration value).
-5. Set the LED zone (with hysteresis) and print only the resulting dBA value.
+1. The ADC fills a **64-sample buffer** (16 kHz).
+2. Each sample has its DC offset removed and goes through the **A-weighting filter** (3 biquads designed for 16 kHz).
+3. The squared output is added to a running power sum.
+4. The buffer is **wiped immediately** with `secureWipe()`.
+5. After 32 blocks (**2048 samples = 128 ms**) the average power in dB (relative to one ADC count) goes through a **calibration table** that converts it to dBA.
+6. The status is checked (valid range 35–74 dBA, AGC recovery hold-off), the LED zone is chosen with hysteresis, and only the dBA value is printed.
 
-### Privacy: what the code does today and what it does not
+Raw ADC samples exist only in the 64-sample buffer (128 bytes) and live for a few milliseconds.
 
-- **Implemented (simulation):** samples are processed one at a time and only the running power sum survives a window. The Wokwi sketch keeps **no sample buffer at all**, so no raw audio is stored anywhere. Only one dBA number per window is printed.
-- **Not yet implemented (real hardware):** a real I2S or ADC/DMA capture needs a sample buffer. `secureWipe()` in `noise_core.h` is written for that case (it zeroes a buffer in a way the compiler cannot optimise away), but it is **not called anywhere yet** because the simulation has no buffer to wipe. Wiring it into the real-hardware firmware is a next step.
-- **Planned logging rate:** a real node should log about one value per second. The simulation prints one value per 0.125 s window only for demonstration.
+## The virtual MAX9814
+
+| Part of the model | Value | Source |
+|---|---|---|
+| Gain settings (AGC off) | 40 / 50 / 60 dB | datasheet |
+| AGC range | 20 dB (VGA 20 → 0 dB) | datasheet |
+| AGC threshold | 1.4 Vp-p (VTH = 0.7 V) | datasheet example; the breakout's actual value must be measured |
+| Attack time | 1.1 ms (CCT = 470 nF) | datasheet |
+| Hold time | 30 ms | datasheet |
+| Release time | attack × ratio (1:500 / 1:2000 / 1:4000) | datasheet ratios; the exact definition is a modelling assumption |
+| Output | 1.25 V bias, ±1 V swing (2 Vpp) | datasheet |
+| Input noise | 30 nV/√Hz | datasheet |
+| Compression slope above threshold | 10:1 | **assumed** (not specified) |
+| Electret sensitivity | −44 dBV/Pa | **assumed** (typical capsule) |
+| Capsule self-noise | 33 dBA | **assumed** |
+| ADC | 10-bit, 5 V (Uno), 0.5 LSB noise | Uno spec; noise **assumed** |
+
+The AGC is a simplified behavioural model (peak detector with attack, hold and release, then gain reduction above the threshold). It is not the chip's internal circuit, so real units will differ, especially in the compression slope, which controls how badly the plateau region behaves.
+
+**Chosen configuration:** 50 dB gain (GAIN pin to GND) and A/R 1:2000 (A/R pin to VDD), which gave the best compromise between noise floor and linear range (see below). Check your breakout board's documentation for how its pins are wired.
 
 ## Repository contents
 
 ```
-firmware/
-  soundlvl.ino                 first prototype (KY-037, peak-to-peak, LEDs)
-simulation/
-  noise_mapper_single.ino      self-contained Wokwi sketch (virtual INMP441)
-  noise_core.h                 reusable dBA engine + virtual microphone models
-  test_host.cpp                PC test: A-weighting and level-sweep accuracy
-project/
-  sketch.ino                   identical copy of noise_mapper_single.ino for Wokwi import
-  diagram.json                 Wokwi circuit (Uno + 3 LEDs with resistors)
-docs/
-  wiring-prototype.png         Wokwi wiring diagram of the KY-037 prototype
 README.md
+simulation/
+  max9814_core.h       MAX9814 model + A-weighting + calibration (master copy)
+  test_host.cpp        validation suite, writes results/*.csv
+  plot_results.py      makes the figures in docs/
+  results/             test output, CSV files, calibration table
+wokwi/
+  sketch.ino           self-contained Wokwi sketch (generated)
+  glue.ino.in          sketch template (scenes, LEDs, printing)
+  diagram.json         Wokwi circuit: Uno + 3 LEDs with resistors
+tools/
+  build_sketch.py      builds wokwi/sketch.ino from the core + table + template
+docs/
+  fig1_transfer.png, fig2_error.png, fig3_step.png
 ```
 
-## Part 1: Hardware prototype (KY-037)
+## Running it
 
-**Components:** Arduino Uno, breadboard, 3 LEDs (red, yellow, green), 3 × 1 kΩ resistors, KY-037 sound module, 9 V battery, jumper wires.
+**In Wokwi:** create an Arduino Uno project, replace its `diagram.json` and `sketch.ino` with the files from `wokwi/`, and press play. No sensor is needed. The Serial Monitor prints one line per reading:
 
-| KY-037 pin | Arduino Uno |
-|---|---|
-| AO (analog out) | A0 |
-| + | 5 V |
-| G | GND |
+```
+t_s,scene,true_dBA,est_dBA,status,zone
+1.8,conversation,62.2,62.2,OK,MODERATE
+4.4,siren,95.9,>74,HIGH,LOUD
+```
 
-| LED | Arduino pin |
-|---|---|
-| Green (quiet) | D4 through 1 kΩ |
-| Yellow (moderate) | D3 through 1 kΩ |
-| Red (loud) | D2 through 1 kΩ |
+The sketch plays five scripted scenes (quiet office, conversation, busy street, siren, quiet again), so you can see the AGC range limit and the recovery hold-off. The Uno simulates this much slower than real time, so expect it to take a while.
 
-Each LED cathode goes to GND.
-
-![Wiring diagram](docs/wiring-prototype.png)
-
-*Wokwi diagram of the prototype. A potentiometer stands in for the KY-037 (a real KY-037 connects AO to A0).*
-
-![prototypeP1](hardware/prototype-photo1.jpg)
-![prototypeP2](hardware/prototype-photo2.jpg)
-
-*Photos of the working prototype.*
-
-**How to use:** open `firmware/soundlvl.ino` in the Arduino IDE, select Arduino Uno, upload, and open the Serial Monitor at 9600 baud. Adjust `QUIET_THRESHOLD` and `LOUD_THRESHOLD` in the sketch to match your readings.
-
-**Result:** `firmware/soundlvl.ino` measures the peak-to-peak ADC value over 50 ms and picks a zone. Testing showed that the KY-037 is not suitable:
-
-- it outputs raw ADC counts, not dB, and its gain depends on a trim pot
-- it is built to trigger on loud noises, not to measure levels
-- readings are not repeatable between runs
-
-This is why the project moved to a calibrated digital microphone.
-
-## Part 2: Simulation with a virtual INMP441
-
-No suitable INMP441 part exists in the simulator I used (Wokwi), so the microphone is **modelled in software** from its datasheet values:
-
-| Parameter | INMP441 value used |
-|---|---|
-| Sensitivity | −26 dBFS at 94 dB SPL |
-| Signal-to-noise ratio | 61 dBA (self-noise about 33 dBA) |
-| Acoustic overload point | 120 dB SPL |
-| Resolution | 24 bit |
-
-The model generates the samples such a microphone would produce for a scripted sound scene, and these samples go through the same A-weighting and power-averaging code that real hardware would use. Swapping to a real microphone later means replacing the sample source.
-
-**Run it in Wokwi:** create an Arduino Uno project, then paste `project/diagram.json` into its `diagram.json` tab and `project/sketch.ino` into `sketch.ino`. (Or add 3 LEDs with resistors on pins 4 (green), 3 (yellow), 2 (red) by hand.) No sensor is needed. The Serial Monitor shows lines like `46, 72.1, LOUD`.
-
-**Run the accuracy tests on a PC:**
+**On a PC (validation):**
 
 ```
 cd simulation
+mkdir -p results
 g++ -O2 -o test_host test_host.cpp -lm
 ./test_host
+python3 plot_results.py
+cd .. && python3 tools/build_sketch.py   # regenerates wokwi/sketch.ino
 ```
 
 ## Results (simulation)
 
-> These numbers come from the same software model that generates the test signal, so they show that the filter and power math are implemented correctly. They do **not** prove accuracy of a real microphone.
+**A-weighting filter** (AGC off, 85 dB SPL tone, calibrated at 1 kHz): error between −0.5 and +0.2 dB from 63 Hz to 4 kHz (−0.49 dB at 4 kHz, the largest).
 
-**A-weighting accuracy** (80 dB SPL tone, INMP441 model):
+**Gain setting study** (1 kHz tone, one-point calibration at 70 dB, error in dB):
 
-| Frequency | Error vs. IEC A-weighting |
-|---|---|
-| 125 Hz | −0.12 dB |
-| 250 Hz | −0.10 dB |
-| 500 Hz | −0.07 dB |
-| 1 kHz | 0.00 dB |
-| 2 kHz | −0.01 dB |
-| 4 kHz | −0.53 dB |
+| True level (dBA) | 40 dB gain | 50 dB gain | 60 dB gain |
+|---|---|---|---|
+| 30 | +15.2 | +8.6 | +5.7 |
+| 40 | +6.8 | +2.1 | +1.1 |
+| 50 | +1.4 | +0.3 | +0.1 |
+| 60–70 | ≈ 0 | ≈ 0 | ≈ 0 |
+| 80 | 0.0 | 0.0 | −7.4 |
+| 90 | 0.0 | −7.3 | −16.3 |
+| 100 | −7.3 | −16.3 | −23.3 |
 
-**Level sweep** (1 kHz tone, each microphone calibrated at 94 dB):
+| Noise floor (silence reads as) | 40 dB gain | 50 dB gain | 60 dB gain |
+|---|---|---|---|
+| 10-bit ADC (Uno) | 44.9 dBA | 37.8 dBA | 34.3 dBA |
+| 12-bit ADC | 36.7 dBA | 34.1 dBA | 33.7 dBA |
 
-| True level (dBA) | INMP441 error | KY-037-like error* |
-|---|---|---|
-| 30 | +6.96 dB | +32.49 dB |
-| 40 | +1.44 dB | +22.55 dB |
-| 50 | +0.16 dB | +13.02 dB |
-| 60 | 0.00 dB | +6.29 dB |
-| 70 | 0.00 dB | +4.28 dB |
-| 80 | 0.00 dB | +4.03 dB |
-| 90 | 0.00 dB | +4.00 dB |
-| 100 | 0.00 dB | +1.60 dB |
-| 110 | 0.00 dB | −7.49 dB |
+Higher gain lowers the noise floor but brings the AGC in at a lower level. On a 10-bit ADC, 50 dB gain gives a usable range of about 38–82 dBA for tones. A 12-bit ADC with 40 dB gain would cover about 37–92 dBA, a better match for urban noise.
 
-\*The KY-037 numbers are **assumptions**, not datasheet values (the module has no datasheet): 10-bit ADC with about 1 LSB noise, 4 dB gain error, clipping near 100 dB SPL. They illustrate the kind of failure seen in testing and should be replaced with measured values.
+![Error curves](docs/fig2_error.png)
 
-What the table shows: the INMP441 model is accurate above roughly 45 dB, and its error at 30 dB comes from its own noise floor. The KY-037-like model cannot see quiet sounds, has a constant gain error, and clips when loud.
+**Calibrated accuracy** (50 dB gain, calibration table, 1 kHz tone at levels between table points): within ±0.4 dB from 36 to 76 dBA, −0.9 dB at 31 dBA (noise floor).
 
-## Project outcome and analysis
+**Signals the calibration never saw** (same table):
 
-**Original goal:** a self-powered node that captures sound pressure levels as dBA, using short micro-windows, without saving raw audio.
+| Scene | True dBA | Estimate | Error |
+|---|---|---|---|
+| 200 Hz tone, 60 dB SPL | 49.2 | 49.1 | −0.1 |
+| 200 Hz tone, 80 dB SPL | 69.2 | 69.1 | 0.0 |
+| 500 Hz tone, 70 dB SPL | 66.8 | 66.7 | 0.0 |
+| 2 kHz tone, 70 dB SPL | 71.2 | 71.2 | 0.0 |
+| 4 kHz tone, 70 dB SPL | 71.0 | 70.5 | −0.5 |
+| White noise, 60 dB SPL | 58.7 | 58.8 | 0.0 |
+| White noise, 75 dB SPL | 73.7 | 73.8 | 0.0 |
+| White noise, 90 dB SPL | 88.7 | 76.2 | −12.5 (flagged) |
+| Siren 1.5 kHz, 95 dB SPL | 95.9 | 104.0 | +8.1 (flagged) |
+| 100 Hz 90 dB + white 52 dB | 70.9 | 63.5 | **−7.4 (not flagged)** |
 
-**Achieved**
-- A working A-weighted dBA pipeline (3 biquads, 16 kHz, 0.125 s windows) with no stored audio in the simulated version.
-- A host-side test showing the filter follows the IEC A-curve within 0.1 dB up to 2 kHz and within 0.6 dB at 4 kHz.
-- A working LED zone indicator with hysteresis.
-- A documented hardware test showing why the KY-037 cannot measure dBA.
+**Unit-to-unit variation:** a ±2 dB difference in microphone sensitivity shifts every reading by ±2 dB, and a one-point correction at 70 dB removes it. A ±1 dB difference in AGC threshold gives no error below the knee but about ±9 dB error above it, and a one-point correction cannot fix that.
 
-**Not achieved, and why**
-- *Real calibrated measurement:* no digital or AGC-corrected microphone was tested on real hardware. Time and parts were limited, so the design was validated in simulation first.
-- *Real buffer wipe:* the simulation has no capture buffer, so `secureWipe()` is not exercised yet.
-- *Self-powered operation:* only a 9 V battery was used. No solar harvesting, power budget or sleep scheduling was built.
-- *Noise map:* only a single node exists. There is no multi-node logging or map.
-- *MAX9814:* the original brief named this microphone. It was not tested. If it is used later, its automatic gain control must be fixed or limited (gain pin, threshold, attack/release), otherwise it will distort absolute dBA at high levels. <!-- TODO: state your actual reason for choosing INMP441 over MAX9814 -->
+**AGC dynamics:** after a step from 60 dB to 95 dB the worst reading is +2.5 dB high; after the step back down it is **−11.5 dB low**, and readings need about **3.1 s** to return to within 1.5 dB.
 
-**What I would do with more time or resources**
-- Port the engine to an ESP32 with I2S and a real INMP441, and test with a real buffer and `secureWipe()`.
-- Calibrate against a 94 dB @ 1 kHz calibrator or a reference sound level meter, and plot measured versus reference dBA from 40–100 dBA.
-- Replace the KY-037 assumptions with measured values.
-- Add duty cycling and a solar or supercapacitor power budget.
-- Build several nodes and a dBA heatmap.
-
-The original proposal is in `proposal/` <!-- TODO: add proposal file and fix this link -->.
+![Step response](docs/fig3_step.png)
 
 ## Privacy
 
-- Only one dBA value per window is printed or stored. No raw audio is saved or transmitted.
-- The simulated version keeps no sample buffer; only a running power sum exists during a window.
-- Real-hardware firmware (not yet written) must zero its capture buffer after each window and should log no faster than about once per second. Level-only values at that rate cannot be turned back into intelligible speech.
+- Only dBA values are printed or stored. Raw samples exist only in a 64-sample buffer that is wiped after every block.
+- The demo prints a value every 128 ms so the LEDs react quickly. **A deployed node should average to at least 1 s (preferably longer) before storing or transmitting.** Level values contain no audio, but a fast series of levels can still reveal speech activity and rhythm, so this project does not claim they are completely free of information.
+
+## Power budget (estimate)
+
+The MAX9814 draws about 3.1 mA typically (6 mA maximum) and has a shutdown pin (about 0.01 µA typical), so it can be switched off between readings. Duty-cycling should also reset the AGC to full gain at each wake-up, which would avoid the slow-recovery problem (not modelled).
+
+The figures below are **calculated from assumed currents, not measured**: 3.3 V supply, 80 % converter efficiency, ESP32-class board assumed at 33.6 mA active plus the MAX9814 (36.7 mA total) for the 1 s reading, 0.1 mA deep sleep with the MAX9814 shut down, Wi-Fi burst of 3 s at 120 mA, one 18650 cell of about 9.25 Wh, and a solar panel yielding 3 peak-sun hours per day at 60 % system efficiency. Microphone warm-up time after power-up is not modelled.
+
+| Scenario | Average current | Energy per day | One 18650 lasts | Solar |
+|---|---|---|---|---|
+| A: 1 s reading every 10 s, transmit 3 s every 5 min | 5.0 mA | 0.49 Wh | about 19 days | 0.5 W panel (about 0.9 Wh/day) |
+| B: 1 s reading every 60 s, transmit 3 s every 15 min | 1.1 mA | 0.11 Wh | about 84 days | well under 0.5 W |
 
 ## Limitations
 
-- Everything in Part 2 is **simulated**. No real INMP441 or MAX9814 has been tested yet, and the simulation test uses the same model for generation and measurement.
-- The A-weighting filter drifts at high frequencies because of the bilinear transform: about −0.5 dB at 4 kHz and about −4 dB at 6 kHz (within 0.1 dB below 2 kHz).
-- The KY-037 model is an assumption, as noted above.
-- An Arduino Uno has only 2 KB of RAM and no floating-point hardware, so real 16 kHz processing needs an ESP32-class board. The simulation sketch is a demonstration of the algorithm, not a real-time capture.
-- There are no custom 3D-printed or mechanical parts in this project yet, so there are no CAD files.
-- Absolute accuracy of a real build must be verified with a calibrator or reference sound level meter.
+- Everything here is **simulated**. The assumed values (compression slope, electret sensitivity, capsule noise, ADC noise) all affect the results, and a real MAX9814 may behave differently, particularly above the AGC threshold.
+- The usable range is about **35–74 dBA**. Louder sounds are only flagged.
+- Noise-like sounds have higher peaks than tones, so they should reach the AGC threshold at a lower average level and the real linear range depends on the sound. In the tests white noise at 75 dB SPL was still accurate while 90 dB SPL read 12.5 dB low; the exact onset was not measured.
+- **A loud low-frequency sound can engage the AGC while the A-weighted reading stays in the valid range**, as in the 100 Hz case above (−7.4 dB, not flagged). The AGC reacts to the whole spectrum, but the reading is A-weighted.
+- The A-weighting filter drifts at high frequencies because of the bilinear transform (−0.5 dB at 4 kHz, about −4 dB at 6 kHz).
+- An Arduino Uno would not keep up with this 16 kHz floating-point chain in real time (rough estimate: several thousand clock cycles per sample against about 1000 available). The Uno is used for the simulation, where timing does not matter; real hardware needs a faster board with a 12-bit ADC, such as an ESP32, RP2040 or Uno R4 (not tested).
+- The electret capsule's frequency response and directionality are not modelled.
+- A standard 94 dB calibrator would drive the AGC at 50 dB gain, so calibrate with a reference sound level meter at about 70 dB instead.
 
 ## Next steps
 
-- [ ] Replace the assumed KY-037 values with measured ones
-- [ ] ESP32 version using the I2S interface (`i2s_read`) for a real INMP441
-- [ ] Call `secureWipe()` on the real capture buffer after every window
-- [ ] Calibrate against a 94 dB reference source
-- [ ] Power budget and duty cycling for battery/solar operation
+- [ ] Flag windows where the raw output peaks reach the AGC threshold (catches the unflagged low-frequency case)
+- [ ] Test a real MAX9814 breakout to replace the assumed values (compression slope, sensitivity, threshold)
+- [ ] Port the signal chain to a 12-bit ADC board and compare 40 dB and 50 dB gain
+- [ ] Measure real current draw to replace the power estimates
 - [ ] Multi-node map (several sensors, heatmap of dBA)
