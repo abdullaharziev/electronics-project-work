@@ -168,6 +168,16 @@ The figures below are **calculated from assumed currents, not measured**: 3.3 V 
 - The electret capsule's frequency response and directionality are not modelled.
 - A standard 94 dB calibrator would drive the AGC at 50 dB gain, so calibrate with a reference sound level meter at about 70 dB instead.
 
+## References and credits
+
+- Analog Devices / Maxim, MAX9814 datasheet (gain structure, AGC, noise)
+- Adafruit, MAX9814 AGC microphone amplifier guide (breakout pin settings)
+- IEC 61672-1, sound level meters (A-weighting)
+- Microchip, ATmega328P datasheet (ADC)
+- Tools: Wokwi simulator, g++, Python (matplotlib)
+- Development assistance: Claude (Anthropic), used for simulation code,
+  research, README arrangement and grammar. I ran the simulations and reviewed the results myself.
+
 ## Next steps
 
 - [ ] Flag windows where the raw output peaks reach the AGC threshold (catches the unflagged low-frequency case)
