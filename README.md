@@ -80,6 +80,7 @@ The AGC is a simplified behavioural model (peak detector with attack, hold and r
 
 ```
 README.md
+requirements.txt
 prototype/
   prototype-overview.jpg   photo of the built prototype
   prototype-closeup.jpg    close-up
@@ -90,6 +91,8 @@ simulation/
   max9814_core.h       MAX9814 model + A-weighting + calibration (master copy)
   test_host.cpp        validation suite, writes results/*.csv
   plot_results.py      makes the figures in docs/
+  map_sim.cpp          simulated street noise map (20 virtual nodes)
+  plot_map.py          draws the street map (figure 4)
   results/             test output, CSV files, calibration table
 wokwi/
   sketch.ino           self-contained Wokwi sketch (generated)
@@ -98,7 +101,7 @@ wokwi/
 tools/
   build_sketch.py      builds wokwi/sketch.ino from the core + table + template
 docs/
-  fig1_transfer.png, fig2_error.png, fig3_step.png
+  fig1_transfer.png, fig2_error.png, fig3_step.png, fig4_street_map.png
 ```
 ## Prerequisites
 The following tools are required to build and run the project simulations:
@@ -146,7 +149,7 @@ The sketch plays five scripted scenes (quiet office, conversation, busy street, 
 cd simulation
 mkdir -p results
 g++ -O2 -o test_host test_host.cpp -lm
-./test_host
+./test_host > results/test_output.txt
 python3 plot_results.py
 cd .. && python3 tools/build_sketch.py   # regenerates wokwi/sketch.ino
 ```
@@ -155,7 +158,7 @@ cd .. && python3 tools/build_sketch.py   # regenerates wokwi/sketch.ino
 cd simulation
 mkdir results -ErrorAction SilentlyContinue
 cl /O2 /EHsc test_host.cpp
-.\test_host.exe
+./test_host > results/test_output.txt
 python plot_results.py
 cd ..
 python tools/build_sketch.py
@@ -286,4 +289,4 @@ The figures below are **calculated from assumed currents, not measured**: 3.3 V 
 - [ ] Test a real MAX9814 breakout to replace the assumed values (compression slope, sensitivity, threshold)
 - [ ] Port the signal chain to a 12-bit ADC board and compare 40 dB and 50 dB gain
 - [ ] Measure real current draw to replace the power estimates
-- [ ] Multi-node map (several sensors, heatmap of dBA)
+- [ ] Real multi-node map: build 2–3 nodes and compare them with a reference meter (the street map is simulation only)
