@@ -170,13 +170,12 @@ The figures below are **calculated from assumed currents, not measured**: 3.3 V 
 
 ## References and credits
 
-- Analog Devices / Maxim, MAX9814 datasheet (gain structure, AGC, noise)
-- Adafruit, MAX9814 AGC microphone amplifier guide (breakout pin settings)
-- IEC 61672-1, sound level meters (A-weighting)
-- Microchip, ATmega328P datasheet (ADC)
+- Analog Devices / Maxim, [MAX9814 datasheet](https://www.analog.com/media/en/technical-documentation/data-sheets/max9814.pdf) (gain structure, AGC, noise)
+- [Adafruit, MAX9814 AGC microphone amplifier guide](https://cdn-learn.adafruit.com/downloads/pdf/adafruit-agc-electret-microphone-amplifier-max9814.pdf) (breakout pin settings)
+- [A-weighting wiki page](https://en.wikipedia.org/wiki/A-weighting) (A-weighting)
+- [Microchip, ATmega328P datasheet](https://ww1.microchip.com/downloads/en/DeviceDoc/ATmega48A-PA-88A-PA-168A-PA-328-P-DS-DS40002061A.pdf) (ADC)
 - Tools: Wokwi simulator, g++, Python (matplotlib)
-- Development assistance: Claude (Anthropic), used for simulation code,
-  research, README arrangement and grammar. I ran the simulations and reviewed the results myself.
+- Development assistance: Claude (Anthropic), used for simulation code, research, README arrangement and grammar. I ran the simulations and reviewed the results myself.
 
 ## Next steps
 
