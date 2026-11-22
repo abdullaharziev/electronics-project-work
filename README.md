@@ -99,6 +99,33 @@ tools/
 docs/
   fig1_transfer.png, fig2_error.png, fig3_step.png
 ```
+## Prerequisites
+The following tools are required to build and run the project simulations:
+**C++ compiler:**
+ + Windows: Visual Studio 2022 with the Desktop development with C++ workload (MSVC), or MinGW-w64 (GCC).
+ + Linux/macOS: GCC or Clang.
+
+**Python 3.10 or newer for running the plotting and sketch-generation scripts.**
+
+**Python libraries:** NumPy and Matplotlib.
+
+**Arduino Uno and KY-037 module:** Required only for reproducing the physical prototype.
+
+**Wokwi:** Optional, for running the virtual Arduino demonstration.
+
+## Installation and setup
+**Clone the repository:**
+```
+git clone YOUR_REPOSITORY_URL
+cd electronics-project-work-main
+```
+**Install the required Python dependencies:**
+```
+python -m pip install -r requirements.txt
+```
+On Linux/macOS, use python3 instead of python if necessary.
+
+**Make sure a C++ compiler is available before running the PC simulations.** Windows users using MSVC should execute the commands from Developer PowerShell for Visual Studio 2022.
 
 ## Running it
 
