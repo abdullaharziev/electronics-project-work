@@ -25,6 +25,8 @@ Before the MAX9814 design, I built a working prototype on an Arduino Uno with a 
 | Red (loud) | D2 |
 
 Firmware: `prototype-firmware/soundlvl.ino`.
+**Mechanical / 3D Models:** Not applicable — the physical prototype was built on a standard solderless breadboard using off-the-shelf components, and no custom 3D-printed enclosures or CAD parts were required.
+
 
 **What I found:** KY-037 is inaccurate and crude, quet sounds are not registred, distance and direction affect readings too much, same sound can give different readings, and most importantly the module outputs raw ADC counts, not dB, and has no fixed sensitivity, so it cannot give a calibrated dBA value. This is why the project moved to a microphone amplifier with a known gain structure, the MAX9814.
 
@@ -206,12 +208,6 @@ Higher gain lowers the noise floor but brings the AGC in at a lower level. On a 
 **AGC dynamics:** after a step from 60 dB to 95 dB the worst reading is +2.5 dB high; after the step back down it is **−11.5 dB low**, and readings need about **3.1 s** to return to within 1.5 dB.
 
 ![Step response](docs/fig3_step.png)
-
-Simulated street noise map
-
-To test the mapping goal without hardware, simulation/map_sim.cpp places 20 virtual nodes (the same MAX9814 model, 50 dB gain, A/R 1:2000, 10-bit ADC) along an invented 160 m × 60 m residential street during the day. Each node measures its own position's sound, applies the calibration table, and reports one dBA value; the map is then interpolated from those readings.
-
-Sound sources (invented for the demo): traffic 62 dBA at 10 m from the road centre line, a construction site 85 dBA at 5 m, a cafe terrace 60 dBA at 3 m, and 45 dBA ambient. Assumptions: free field (no buildings or reflections), level falling 6 dB per doubling of distance from each point source, traffic modelled as a row of point sources, broadband sound modelled as white noise and the construction site as an 800 Hz tone. Each node's microphone sensitivity is randomly offset (standard deviation 1.5 dB) and not individually calibrated.
 
 ## Simulated street noise map
  
