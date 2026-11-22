@@ -2,7 +2,31 @@
 
 A privacy-friendly noise level node built around the **MAX9814** microphone amplifier. It estimates sound level in **dBA**, shows it on three LEDs (quiet / moderate / loud), and keeps no raw audio.
 
-**Status: simulation only.** No MAX9814 has been built or measured. The microphone, amplifier, AGC and ADC are modelled in software from the datasheet, and the same signal-processing code runs on a PC (for validation) and inside a Wokwi Arduino Uno sketch (for the demo). Values that are assumptions, not datasheet numbers, are labelled as such.
+**Status:** a hardware prototype using a KY-037 sound module was built and tested (see below). The improved MAX9814 design is **simulation only**: no MAX9814 has been built or measured. The microphone, amplifier, AGC and ADC are modelled in software from the datasheet, and the same signal-processing code runs on a PC (for validation) and inside a Wokwi Arduino Uno sketch (for the demo). Values that are assumptions, not datasheet numbers, are labelled as such.
+
+## Hardware prototype (KY-037)
+
+Before the MAX9814 design, I built a working prototype on an Arduino Uno with a KY-037 sound module, three LEDs (green, yellow, red) and a 9 V battery. The sketch measures the peak-to-peak ADC value over 50 ms and lights an LED zone.
+
+![Prototype photo](prototype/prototype-overview.jpg)
+![Prototype close-up](prototype/prototype-closeup.jpg)
+![Wiring diagram](prototype/wiring.png)
+
+| KY-037 pin | Arduino Uno |
+|---|---|
+| AO (analog out) | A0 |
+| + | 5 V |
+| G | GND |
+
+| LED | Arduino pin |
+|---|---|
+| Green (quiet) | D4 |
+| Yellow (moderate) | D3 |
+| Red (loud) | D2 |
+
+Firmware: `prototype-firmware/soundlvl.ino`.
+
+**What I found:** KY-037 is inaccurate and crude, quet sounds are not registred, distance and direction affect readings too much, also the module outputs raw ADC counts, not dB, and has no fixed sensitivity, so it cannot give a calibrated dBA value. This is why the project moved to a microphone amplifier with a known gain structure, the MAX9814.
 
 ## Key finding
 
@@ -55,6 +79,12 @@ The AGC is a simplified behavioural model (peak detector with attack, hold and r
 
 ```
 README.md
+prototype/
+  prototype-overview.jpg   photo of the built prototype
+  prototype-closeup.jpg    close-up
+  wiring.png               wiring diagram
+prototype-firmware/
+  soundlvl.ino             KY-037 prototype sketch
 simulation/
   max9814_core.h       MAX9814 model + A-weighting + calibration (master copy)
   test_host.cpp        validation suite, writes results/*.csv
