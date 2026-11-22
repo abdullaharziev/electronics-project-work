@@ -149,7 +149,7 @@ The sketch plays five scripted scenes (quiet office, conversation, busy street, 
 cd simulation
 mkdir -p results
 g++ -O2 -o test_host test_host.cpp -lm
-./test_host > results/test_output.txt
+./test_host 
 python3 plot_results.py
 cd .. && python3 tools/build_sketch.py   # regenerates wokwi/sketch.ino
 ```
@@ -158,7 +158,7 @@ cd .. && python3 tools/build_sketch.py   # regenerates wokwi/sketch.ino
 cd simulation
 mkdir results -ErrorAction SilentlyContinue
 cl /O2 /EHsc test_host.cpp
-./test_host > results/test_output.txt
+./test_host 
 python plot_results.py
 cd ..
 python tools/build_sketch.py
