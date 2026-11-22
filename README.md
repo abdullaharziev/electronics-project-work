@@ -116,7 +116,7 @@ The following tools are required to build and run the project simulations:
 ## Installation and setup
 **Clone the repository:**
 ```
-git clone ![REPOSITORY_URL](https://github.com/abdullaharziev/electronics-project-work.git)
+git clone https://github.com/abdullaharziev/electronics-project-work.git
 cd electronics-project-work-main
 ```
 **Install the required Python dependencies:**
