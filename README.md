@@ -113,7 +113,7 @@ t_s,scene,true_dBA,est_dBA,status,zone
 The sketch plays five scripted scenes (quiet office, conversation, busy street, siren, quiet again), so you can see the AGC range limit and the recovery hold-off. The Uno simulates this much slower than real time, so expect it to take a while.
 
 **On a PC (validation):**
-
+ + macOS/Linux:
 ```
 cd simulation
 mkdir -p results
@@ -122,7 +122,16 @@ g++ -O2 -o test_host test_host.cpp -lm
 python3 plot_results.py
 cd .. && python3 tools/build_sketch.py   # regenerates wokwi/sketch.ino
 ```
-
+ +Windows:
+```
+cd simulation
+mkdir results -ErrorAction SilentlyContinue
+cl /O2 /EHsc test_host.cpp
+.\test_host.exe
+python plot_results.py
+cd ..
+python tools/build_sketch.py
+```
 ## Results (simulation)
 
 **A-weighting filter** (AGC off, 85 dB SPL tone, calibrated at 1 kHz): error between −0.5 and +0.2 dB from 63 Hz to 4 kHz (−0.49 dB at 4 kHz, the largest).
@@ -199,14 +208,20 @@ What it shows:
 This is a **simulated demonstration**, not real noise data. It shows that the pipeline, privacy design and limitations work together at network level; the sound field itself is invented.
  
 Run it with:
- 
+ +macOS/Linux
 ```
 cd simulation
 g++ -O2 -o map_sim map_sim.cpp -lm
 ./map_sim > results/map_output.txt
 python3 plot_map.py
 ```
-
+ +Windows:
+```
+cd simulation
+cl /O2 /EHsc map_sim.cpp
+.\map_sim.exe > results\map_output.txt
+python plot_map.py
+```
 ## Privacy
 
 - Only dBA values are printed or stored. Raw samples exist only in a 64-sample buffer that is wiped after every block.
