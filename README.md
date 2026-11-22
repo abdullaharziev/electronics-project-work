@@ -122,7 +122,7 @@ g++ -O2 -o test_host test_host.cpp -lm
 python3 plot_results.py
 cd .. && python3 tools/build_sketch.py   # regenerates wokwi/sketch.ino
 ```
- +Windows:
+ + Windows:
 ```
 cd simulation
 mkdir results -ErrorAction SilentlyContinue
@@ -215,7 +215,7 @@ g++ -O2 -o map_sim map_sim.cpp -lm
 ./map_sim > results/map_output.txt
 python3 plot_map.py
 ```
- +Windows:
+ + Windows:
 ```
 cd simulation
 cl /O2 /EHsc map_sim.cpp
