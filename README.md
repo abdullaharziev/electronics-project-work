@@ -26,7 +26,7 @@ Before the MAX9814 design, I built a working prototype on an Arduino Uno with a 
 
 Firmware: `prototype-firmware/soundlvl.ino`.
 
-**What I found:** KY-037 is inaccurate and crude, quet sounds are not registred, distance and direction affect readings too much, also the module outputs raw ADC counts, not dB, and has no fixed sensitivity, so it cannot give a calibrated dBA value. This is why the project moved to a microphone amplifier with a known gain structure, the MAX9814.
+**What I found:** KY-037 is inaccurate and crude, quet sounds are not registred, distance and direction affect readings too much, same sound can give different readings, and most importantly the module outputs raw ADC counts, not dB, and has no fixed sensitivity, so it cannot give a calibrated dBA value. This is why the project moved to a microphone amplifier with a known gain structure, the MAX9814.
 
 ## Key finding
 
