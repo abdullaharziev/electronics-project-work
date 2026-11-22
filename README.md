@@ -171,6 +171,42 @@ Higher gain lowers the noise floor but brings the AGC in at a lower level. On a 
 
 ![Step response](docs/fig3_step.png)
 
+Simulated street noise map
+
+To test the mapping goal without hardware, simulation/map_sim.cpp places 20 virtual nodes (the same MAX9814 model, 50 dB gain, A/R 1:2000, 10-bit ADC) along an invented 160 m × 60 m residential street during the day. Each node measures its own position's sound, applies the calibration table, and reports one dBA value; the map is then interpolated from those readings.
+
+Sound sources (invented for the demo): traffic 62 dBA at 10 m from the road centre line, a construction site 85 dBA at 5 m, a cafe terrace 60 dBA at 3 m, and 45 dBA ambient. Assumptions: free field (no buildings or reflections), level falling 6 dB per doubling of distance from each point source, traffic modelled as a row of point sources, broadband sound modelled as white noise and the construction site as an 800 Hz tone. Each node's microphone sensitivity is randomly offset (standard deviation 1.5 dB) and not individually calibrated.
+
+## Simulated street noise map
+ 
+To test the mapping goal without hardware, `simulation/map_sim.cpp` places **20 virtual nodes** (the same MAX9814 model, 50 dB gain, A/R 1:2000, 10-bit ADC) along an invented 160 m × 60 m residential street during the day. Each node measures its own position's sound, applies the calibration table, and reports one dBA value; the map is then interpolated from those readings.
+ 
+**Sound sources (invented for the demo):** traffic 62 dBA at 10 m from the road centre line, a construction site 85 dBA at 5 m, a cafe terrace 60 dBA at 3 m, and 45 dBA ambient. Assumptions: free field (no buildings or reflections), level falling 6 dB per doubling of distance from each point source, traffic modelled as a row of point sources, broadband sound modelled as white noise and the construction site as an 800 Hz tone. Each node's microphone sensitivity is randomly offset (standard deviation 1.5 dB) and not individually calibrated.
+ 
+![Simulated street noise map](docs/fig4_street_map.png)
+ 
+| Result | Value |
+|---|---|
+| Nodes | 20 (19 valid, 1 flagged "too loud", >74 dBA) |
+| Error at valid nodes | mean −0.35 dB, RMSE 1.26 dB, worst 2.7 dB |
+| Whole-map error (interpolated, valid nodes only) | mean −1.3 dB, RMSE 3.9 dB |
+| Worst map error | −24 dB at the construction site |
+ 
+What it shows:
+- Node errors follow the random sensitivity offsets, so one-point calibration of each unit would remove most of them.
+- The loudest spot has no valid reading: the node 8 m from the construction site is above the usable range, and the map there is too low (−24 dB). The loudest places are exactly where this configuration cannot measure.
+- Even a perfect node cannot capture a sharp local peak with 20 sparse nodes; the map smooths it out.
+This is a **simulated demonstration**, not real noise data. It shows that the pipeline, privacy design and limitations work together at network level; the sound field itself is invented.
+ 
+Run it with:
+ 
+```
+cd simulation
+g++ -O2 -o map_sim map_sim.cpp -lm
+./map_sim > results/map_output.txt
+python3 plot_map.py
+```
+
 ## Privacy
 
 - Only dBA values are printed or stored. Raw samples exist only in a 64-sample buffer that is wiped after every block.
