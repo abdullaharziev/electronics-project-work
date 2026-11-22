@@ -1,3 +1,3 @@
 # Python dependencies for the simulation plotting scripts
-numpy>=2.5.5
-matplotlib>=3.11.2
+numpy>=1.24
+matplotlib>=3.7
