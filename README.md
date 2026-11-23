@@ -234,14 +234,18 @@ What it shows:
 This is a **simulated demonstration**, not real noise data. It shows that the pipeline, privacy design and limitations work together at network level; the sound field itself is invented.
  
 Run it with:
+
  +macOS/Linux
+
 ```
 cd simulation
 g++ -O2 -o map_sim map_sim.cpp -lm
 ./map_sim > results/map_output.txt
 python3 plot_map.py
 ```
+
  + Windows:
+
 ```
 cd simulation
 cl /O2 /EHsc map_sim.cpp
